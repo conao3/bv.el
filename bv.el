@@ -61,7 +61,10 @@ Set all elements to INIT (nil by default)."
         (result (bv-make (* (length str) bits))))
     (dotimes (i (length str))
       (let* ((char (aref str (- (length str) i 1)))
-             (digit (cl-position (downcase char) "0123456789abcdef")))
+             (digit (cond
+                     ((<= ?0 char ?9) (- char ?0))
+                     ((<= ?a char ?f) (+ 10 (- char ?a)))
+                     ((<= ?A char ?F) (+ 10 (- char ?A))))))
         (unless (and digit (< digit base))
           (error "Invalid base-%d digit: %c" base char))
         (dotimes (bit bits)

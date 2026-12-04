@@ -96,6 +96,12 @@
   '(((bv-from-oct "47") (bv--hex "27"))
     ((bv-from-bin "101") (bv--hex "5"))
     ((bv-from-hex "00FF") (bv--hex "00ff"))
+    ((with-temp-buffer
+       (let ((table (copy-case-table (current-case-table))))
+         (set-case-syntax-pair ?A ?z table)
+         (set-case-table table)
+         (bv-to-hex (bv-from-hex "Af"))))
+     "af")
     ((bv-from-dec 255) (bv--hex "ff"))
     ((bv-from-hex "") (make-bool-vector 0 nil))
     ((bv-to-oct (bv--hex "27")) "47")
