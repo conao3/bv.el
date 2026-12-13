@@ -42,17 +42,17 @@ Set all elements to INIT (nil by default)."
   (cl-check-type length (integer 0 *))
   (make-bool-vector (* (ceiling length 4) 4) init))
 
-(defalias 'bv-p 'bool-vector-p)
-(defalias 'bv-ior 'bool-vector-union)
-(defalias 'bv-xor 'bool-vector-exclusive-or)
-(defalias 'bv-and 'bool-vector-intersection)
-(defalias 'bv-diff 'bool-vector-set-difference)
-(defalias 'bv-not 'bool-vector-not)
-(defalias 'bv-subsetp 'bool-vector-subsetp)
-(defalias 'bv-count-consecutive 'bool-vector-count-consecutive)
-(defalias 'bv-count-population 'bool-vector-count-population)
-(defalias 'bv-get 'aref)
-(defalias 'bv-set 'aset)
+(defalias 'bv-p #'bool-vector-p)
+(defalias 'bv-ior #'bool-vector-union)
+(defalias 'bv-xor #'bool-vector-exclusive-or)
+(defalias 'bv-and #'bool-vector-intersection)
+(defalias 'bv-diff #'bool-vector-set-difference)
+(defalias 'bv-not #'bool-vector-not)
+(defalias 'bv-subsetp #'bool-vector-subsetp)
+(defalias 'bv-count-consecutive #'bool-vector-count-consecutive)
+(defalias 'bv-count-population #'bool-vector-count-population)
+(defalias 'bv-get #'aref)
+(defalias 'bv-set #'aset)
 
 (defun bv--from-base (str bits)
   "Read a base-2^BITS unsigned integer from STR into a `bool-vector'."
@@ -199,7 +199,7 @@ For zero COUNT, return A."
         (bv-nclear a remaining)))
      (t a))))
 
-(defalias 'bv-cardinality 'bool-vector-count-population)
+(defalias 'bv-cardinality #'bool-vector-count-population)
 
 (defun bv-emptyp (a)
   "Return t if A is empty."
