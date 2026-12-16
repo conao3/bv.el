@@ -74,6 +74,7 @@ Set all elements to INIT (nil by default)."
 
 (defun bv--to-base (a bits)
   "Format `bool-vector' A in base 2^BITS without leading zeroes."
+  (cl-check-type a bool-vector)
   (let* ((len (length a))
          (digits (ceiling len bits))
          (result (make-string digits ?0))
@@ -118,8 +119,44 @@ Set all elements to INIT (nil by default)."
   "Return the unsigned value of A as a binary string."
   (bv--to-base a 1))
 
+(defun bv--proper-list-p (object)
+  "Return non-nil if OBJECT is a proper list."
+  ;; `proper-list-p' was added after Emacs 26.
+  (null (nthcdr (safe-length object) object)))
+
+(defun bv-from-indices (indices &optional length)
+  "Return a new `bool-vector' with the zero-based INDICES set.
+INDICES is a proper list of nonnegative integers.  The indices may
+be unsorted and may repeat.  LENGTH, when non-nil, is the exact
+number of bits, and every index must be less than LENGTH.  When
+LENGTH is nil, use the smallest length that fits all indices, or
+zero if INDICES is empty."
+  (cl-check-type indices (satisfies bv--proper-list-p))
+  (cl-check-type length (or null (integer 0 *)))
+  (let ((last-index -1))
+    (dolist (index indices)
+      (cl-check-type index (integer 0 *))
+      (when (and length (>= index length))
+        (signal 'args-out-of-range (list indices index length)))
+      (setq last-index (max last-index index)))
+    (let ((result (make-bool-vector (or length (1+ last-index)) nil)))
+      (dolist (index indices)
+        (aset result index t))
+      result)))
+
+(defun bv-to-indices (a)
+  "Return the zero-based set-bit indices of `bool-vector' A, in order.
+Unlike `bv-to-list', return only the indices, not powers of two."
+  (cl-check-type a bool-vector)
+  (let (indices)
+    (dotimes (i (length a))
+      (when (aref a i)
+        (push i indices)))
+    (nreverse indices)))
+
 (defun bv-to-list (a)
   "Return the powers of two for the set bits of A, in ascending order."
+  (cl-check-type a bool-vector)
   (let (result)
     (dotimes (i (length a))
       (when (aref a i)
@@ -153,6 +190,7 @@ SPEC is (VAR VECTOR [RESULT]), as in `dolist'."
 (defun bv-nclear (a &optional from to)
   "Clear bits of A from FROM inclusive to TO exclusive, and return A.
 FROM defaults to zero and TO defaults to the length of A."
+  (cl-check-type a bool-vector)
   (let ((from (or from 0))
         (to (or to (length a))))
     (bv--check-range a from to)
@@ -167,6 +205,7 @@ FROM defaults to zero and TO defaults to the length of A."
 (defun bv-nflip (a &optional from to)
   "Flip bits of A from FROM inclusive to TO exclusive, and return A.
 FROM defaults to zero and TO defaults to the length of A."
+  (cl-check-type a bool-vector)
   (let ((from (or from 0))
         (to (or to (length a))))
     (bv--check-range a from to)
@@ -184,6 +223,7 @@ For positive COUNT, shift toward higher indices into a new vector
 with length rounded up to a multiple of four.  For negative COUNT,
 shift toward index zero in place, discarding bits that fall off.
 For zero COUNT, return A."
+  (cl-check-type a bool-vector)
   (cl-check-type count integer)
   (let ((len (length a)))
     (cond
@@ -202,23 +242,25 @@ For zero COUNT, return A."
 (defalias 'bv-cardinality #'bool-vector-count-population)
 
 (defun bv-emptyp (a)
-  "Return t if A is empty."
+  "Return t if A has no set bits, regardless of its length."
   (= 0 (bv-cardinality a)))
 
 (defun bv-anyp (a)
-  "Return t if A has any t element."
+  "Return t if A has at least one set bit."
   (not (bv-emptyp a)))
 
 (defun bv-allp (a)
-  "Return t if A has all t element."
+  "Return t if all bits of A are set, including if A has length zero."
   (= (length a) (bv-cardinality a)))
 
 (defun bv-clone (a)
   "Return a copy of `bool-vector' A with the same length."
+  (cl-check-type a bool-vector)
   (copy-sequence a))
 
 (defun bv-test (a int)
   "Return non-nil if `bool-vector' A shares a set bit with integer mask INT."
+  (cl-check-type a bool-vector)
   (cl-check-type int (integer 0 *))
   (cl-loop for i below (length a)
            for mask = int then (ash mask -1)

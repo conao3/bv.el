@@ -37,6 +37,32 @@ Sample install code using [[https://github.com/conao3/leaf.el][leaf.el]].
 #+end_src
 
 * Usage
+Load the package with =(require 'bv)=.  Bit indices start at zero;
+index zero is the least significant bit in numeric conversions.
+
+#+begin_src emacs-lisp
+  (bv-to-hex (bv-from-bin "00010101"))      ; => "15"
+  (bv-to-indices (bv-from-hex "15"))        ; => (0 2 4)
+  (bv-to-list (bv-from-hex "15"))           ; => (1 4 16)
+
+  (let ((bits (bv-from-indices '(4 0 2 4) 7)))
+    (list (length bits) (bv-to-indices bits))) ; => (7 (0 2 4))
+#+end_src
+
+=bv-from-indices= accepts unsorted indices and duplicates.  Omit its
+length argument to use just enough bits to hold the highest index, or
+pass an exact length to preserve leading zero bits when reconstructing
+a vector.  Unlike =bv-to-list=, =bv-to-indices= works even when a bit
+position is too large to express as an integer power of two.
+
+The hexadecimal, octal, and binary parsers round their result lengths
+up to a multiple of four; their formatters omit leading zeroes.
+=bv-clear= and =bv-flip= return copies.  =bv-nclear= and =bv-nflip=
+change the original bool-vector.  Their optional range includes the
+starting index and excludes the ending index.
+
+Run =M-x bv-show-table= for the ASCII codes and their corresponding
+Emacs Lisp bool-vector representations.
 
 * Customize
 
@@ -52,30 +78,17 @@ Follow the author on [[https://twitter.com/conao_3][Twitter]] or support the pro
 ** Contribution
 We welcome PR!
 
-*** Require tools for testing
-- keg
-  #+begin_src shell
-    cd ~/
-    hub clone conao3/keg .keg
-    export PATH="$HOME/.keg/bin:$PATH"
-  #+end_src
+*** Running tests
+With [[https://github.com/conao3/keg][Keg]] installed, run =make test=
+to byte-compile and test, and =make lint= to lint.
 
-*** Running test
-Below operation flow is recommended.
+If Cort and its dependency ANSI are already installed locally, you
+can run the tests directly without contacting a package archive.  Set
+=CORT_DIR= and =ANSI_DIR= to the directories containing the packages.
+
 #+begin_src shell
-  git branch [feature-branch]       # Create branch named [feature-branch]
-  git checkout [feature-branch]     # Checkout branch named [feature-branch]
-
-  # <edit loop>
-  emacs bv.el             # Edit something you want
-
-  make test                         # Test bv
-  git commit -am "brabra"           # Commit (auto-run test before commit)
-  # </edit loop>
-
-  hub fork                          # Create fork at GitHub
-  git push [user] [feature-branch]  # Push feature-branch to your fork
-  hub pull-request                  # Create pull-request
+  emacs -Q --batch -L . -L "$CORT_DIR" -L "$ANSI_DIR" \
+    -l bv-tests.el -f cort-test-run
 #+end_src
 
 ** Migration
