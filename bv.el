@@ -206,11 +206,13 @@ FROM defaults to zero and TO defaults to the length of A."
   "Flip bits of A from FROM inclusive to TO exclusive, and return A.
 FROM defaults to zero and TO defaults to the length of A."
   (cl-check-type a bool-vector)
-  (let ((from (or from 0))
-        (to (or to (length a))))
-    (bv--check-range a from to)
-    (cl-loop for i from from below to do (aset a i (not (aref a i))))
-    a))
+  (if (and (null from) (null to))
+      (bool-vector-not a a)
+    (let ((from (or from 0))
+          (to (or to (length a))))
+      (bv--check-range a from to)
+      (cl-loop for i from from below to do (aset a i (not (aref a i))))
+      a)))
 
 (defun bv-flip (a &optional from to)
   "Return a copy of A with bits from FROM inclusive to TO exclusive flipped.
@@ -273,13 +275,15 @@ For zero COUNT, return A."
 
 (defun bv-equals (a b)
   "Return t if A equals B."
-  (catch 'break
-    (unless (bv-same-length a b)
-      (throw 'break nil))
-    (dotimes (i (length a))
-      (unless (eq (aref a i) (aref b i))
-        (throw 'break nil)))
-    t))
+  (if (and (bool-vector-p a) (bool-vector-p b))
+      (equal a b)
+    (catch 'break
+      (unless (bv-same-length a b)
+        (throw 'break nil))
+      (dotimes (i (length a))
+        (unless (eq (aref a i) (aref b i))
+          (throw 'break nil)))
+      t)))
 
 (defun bv--ascii-column (code)
   "Format CODE in decimal, hexadecimal, binary and `bool-vector' notation."

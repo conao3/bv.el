@@ -60,30 +60,37 @@
   '(((bv-p (make-bool-vector 4 nil)) t)
     ((bv-p (make-list 4 nil)) nil)))
 
-(cort-deftest-generate bv-ior :bv-equals
+(cort-deftest-generate bv-ior :equal
   '(((bv-ior (bv--bin "00000000") (bv--bin "01010101")) (bv--bin "01010101"))
     ((bv-ior (bv--bin "01111111") (bv--bin "01010101")) (bv--bin "01111111"))
     ((bv-ior (bv--bin "01111111") (bv--bin "01111111")) (bv--bin "01111111"))))
 
-(cort-deftest-generate bv-xor :bv-equals
+(cort-deftest-generate bv-xor :equal
   '(((bv-xor (bv--bin "00000000") (bv--bin "01010101")) (bv--bin "01010101"))
     ((bv-xor (bv--bin "01111111") (bv--bin "01010101")) (bv--bin "00101010"))
     ((bv-xor (bv--bin "01111111") (bv--bin "01111111")) (bv--bin "00000000"))))
 
-(cort-deftest-generate bv-and :bv-equals
+(cort-deftest-generate bv-and :equal
   '(((bv-and (bv--bin "00000000") (bv--bin "01010101")) (bv--bin "00000000"))
     ((bv-and (bv--bin "01111111") (bv--bin "01010101")) (bv--bin "01010101"))
     ((bv-and (bv--bin "01111111") (bv--bin "01111111")) (bv--bin "01111111"))))
 
-(cort-deftest-generate bv-diff :bv-equals
+(cort-deftest-generate bv-diff :equal
   '(((bv-diff (bv--bin "00000000") (bv--bin "01010101")) (bv--bin "00000000"))
     ((bv-diff (bv--bin "01111111") (bv--bin "01010101")) (bv--bin "00101010"))
     ((bv-diff (bv--bin "01111111") (bv--bin "01111111")) (bv--bin "00000000"))))
 
-(cort-deftest-generate bv-not :bv-equals
+(cort-deftest-generate bv-not :equal
   '(((bv-not (bv--bin "00000000")) (bv--bin "11111111"))
     ((bv-not (bv--bin "01010101")) (bv--bin "10101010"))
     ((bv-not (bv--bin "01111111")) (bv--bin "10000000"))))
+
+(cort-deftest-generate bv-equals :eq
+  '(((let ((a (bv--bin "101")))
+       (bv-equals a (copy-sequence a))) t)
+    ((bv-equals (bv--bin "101") (bv--bin "0101")) nil)
+    ((bv-equals (bv--bin "101") (bv--bin "001")) nil)
+    ((bv-equals [nil t] (bv--bin "10")) t)))
 
 (cort-deftest-generate bv-subsetp :eq
   '(((bv-subsetp (bv--bin "00000000") (bv--bin "11111111")) t)
@@ -119,12 +126,16 @@
      '("1000000000000000000000000000000000000001" t t))))
 
 (cort-deftest-generate bv-invalid-input :equal
-  '(((condition-case nil (bv-from-bin "2") (error 'invalid)) 'invalid)
-    ((condition-case nil (bv-from-oct "8") (error 'invalid)) 'invalid)
-    ((condition-case nil (bv-from-hex "f ") (error 'invalid)) 'invalid)
-    ((condition-case nil (bv-from-dec -1) (error 'invalid)) 'invalid)
-    ((condition-case nil (bv-make -1) (error 'invalid)) 'invalid)
-    ((condition-case nil (bv-test (bv--bin "1") -1) (error 'invalid))
+  '(((condition-case err (bv-from-bin "2") (error err))
+     '(error "Invalid base-2 digit: 2"))
+    ((condition-case err (bv-from-oct "8") (error err))
+     '(error "Invalid base-8 digit: 8"))
+    ((condition-case err (bv-from-hex "f ") (error err))
+     (list 'error (format "Invalid base-16 digit: %c" ?\s)))
+    ((condition-case nil (bv-from-dec -1) (wrong-type-argument 'invalid)) 'invalid)
+    ((condition-case nil (bv-make -1) (wrong-type-argument 'invalid)) 'invalid)
+    ((condition-case nil (bv-test (bv--bin "1") -1)
+       (wrong-type-argument 'invalid))
      'invalid)))
 
 (cort-deftest-generate bv-reject-other-sequences :equal
@@ -194,12 +205,16 @@
        (list (eq vector (bv-nclear vector)) vector))
      (list t (bv--bin "000")))
     ((let ((vector (bv--bin "0011")))
+       (list (eq vector (bv-nflip vector)) vector))
+     (list t (bv--bin "1100")))
+    ((let ((vector (bv--bin "0011")))
        (list (eq vector (bv-nflip vector 1 3)) vector))
      (list t (bv--bin "0101")))
     ((let ((vector (bv--bin "111")))
-       (condition-case nil (bv-nclear vector 1 4) (args-out-of-range nil))
-       vector)
-     (bv--bin "111"))
+       (list (condition-case nil (bv-nclear vector 1 4)
+               (args-out-of-range 'out-of-range))
+             vector))
+     (list 'out-of-range (bv--bin "111")))
     ((let ((vector (bv--bin "001")))
        (list (eq vector (bv-nclear vector 3 3))
              (eq vector (bv-nflip vector 1 1)) vector))
@@ -244,9 +259,11 @@
                  (bv-test (bv-from-dec mask) mask)))
        (let ((vector (make-bool-vector 100 nil)))
          (aset vector 99 t)
-         (list (condition-case nil (bv-to-list vector) (error 'overflow))
+         (list (condition-case err (bv-to-list vector) (error err))
                (bv-test vector most-positive-fixnum))))
-     (if (fboundp 'bignump) (list (list (ash 1 100)) t) '(overflow nil)))))
+     (if (fboundp 'bignump)
+         (list (list (ash 1 100)) t)
+       '((error "Bit 99 cannot be represented as a positive integer") nil)))))
 
 (cort-deftest-generate bv-ascii-table :equal
   '(((let ((name "*bv ASCII Table*")
