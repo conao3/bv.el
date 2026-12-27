@@ -7,100 +7,52 @@
 
 #+html: <p align="center"><a href="https://github.com/conao3/bv.el/actions/workflows/test.yml"><img src="https://github.com/conao3/bv.el/actions/workflows/test.yml/badge.svg?branch=master" alt="CI"></a> <a href="https://elispore.conao3.com/?q=repo:conao3/bv.el"><img src="https://img.shields.io/static/v1?label=elispore&message=bv.el&color=c96442" alt="Elispore"></a> <a href="LICENSE"><img src="https://img.shields.io/github/license/conao3/bv.el" alt="License"></a> <a href="bv.el"><img src="https://img.shields.io/badge/Emacs-26.1%2B-7F5AB6" alt="Emacs 26.1+"></a> <a href="https://github.com/conao3/bv.el/stargazers"><img src="https://img.shields.io/github/stars/conao3/bv.el?style=flat" alt="GitHub stars"></a></p>
 
-#+html: <p align="center"><a href="#install">Install</a> | <a href="#contribution">Contribution</a> | <a href="#license">License</a></p>
+#+html: <p align="center"><a href="#quick-start">Quick Start</a> | <a href="#example">Example</a> | <a href="#capabilities">Capabilities</a> | <a href="#license">License</a></p>
 
-#+html: <h1>bv.el</h1>
+Emacs provides low-level =bool-vector= primitives, while everyday bitset work such as radix conversion, index extraction, range clearing, and shifting requires repetitive boilerplate. =bv.el= wraps built-in =bool-vector= functions with a consistent =bv-= prefix and adds higher-level helpers for Emacs 26.1+.
 
-* Table of Contents
-- [[#description][Description]]
-- [[#install][Install]]
-- [[#usage][Usage]]
-- [[#customize][Customize]]
-- [[#information][Information]]
-  - [[#community][Community]]
-  - [[#contribution][Contribution]]
-  - [[#migration][Migration]]
-  - [[#license][License]]
-  - [[#author][Author]]
-  - [[#contributors][Contributors]]
+* Quick Start
 
-* Description
-[[https://github.com/conao3/bv.el][https://raw.githubusercontent.com/conao3/files/master/blob/bv.el/bv.gif]]
-
-Bool-vector utilities.
-
-* Install
-Sample install code using [[https://github.com/conao3/leaf.el][leaf.el]].
+Install from GitHub on Emacs 29+:
 
 #+begin_src emacs-lisp
-  (leaf bv :ensure t)
+(package-vc-install "https://github.com/conao3/bv.el")
 #+end_src
 
-* Usage
-Load the package with =(require 'bv)=.  Bit indices start at zero;
-index zero is the least significant bit in numeric conversions.
+With =straight.el=:
 
 #+begin_src emacs-lisp
-  (bv-to-hex (bv-from-bin "00010101"))      ; => "15"
-  (bv-to-indices (bv-from-hex "15"))        ; => (0 2 4)
-  (bv-to-list (bv-from-hex "15"))           ; => (1 4 16)
-
-  (let ((bits (bv-from-indices '(4 0 2 4) 7)))
-    (list (length bits) (bv-to-indices bits))) ; => (7 (0 2 4))
+(straight-use-package '(bv :type git :host github :repo "conao3/bv.el"))
 #+end_src
 
-=bv-from-indices= accepts unsorted indices and duplicates.  Omit its
-length argument to use just enough bits to hold the highest index, or
-pass an exact length to preserve leading zero bits when reconstructing
-a vector.  Unlike =bv-to-list=, =bv-to-indices= works even when a bit
-position is too large to express as an integer power of two.
+Or clone the repository and load it manually:
 
-The hexadecimal, octal, and binary parsers round their result lengths
-up to a multiple of four; their formatters omit leading zeroes.
-=bv-clear= and =bv-flip= return copies.  =bv-nclear= and =bv-nflip=
-change the original bool-vector.  Their optional range includes the
-starting index and excludes the ending index.
-
-Run =M-x bv-show-table= for the ASCII codes and their corresponding
-Emacs Lisp bool-vector representations.
-
-* Customize
-
-* Information
-** Community
-Any feedback or suggestions are welcome!
-
-You can use github issues, but you can also use [[https://conao3-support.slack.com/join/shared_invite/enQtNjUzMDMxODcyMjE1LWUwMjhiNTU3Yjk3ODIwNzAxMTgwOTkxNmJiN2M4OTZkMWY0NjI4ZTg4MTVlNzcwNDY2ZjVjYmRiZmJjZDU4MDE][Slack]]
-if you want a more casual conversation.
-
-Follow the author on [[https://twitter.com/conao_3][Twitter]] or support the project on [[https://www.patreon.com/conao3][Patreon]].
-
-** Contribution
-We welcome PR!
-
-*** Running tests
-With [[https://github.com/conao3/keg][Keg]] installed, run =make test=
-to byte-compile and test, and =make lint= to lint.
-
-If Cort and its dependency ANSI are already installed locally, you
-can run the tests directly without contacting a package archive.  Set
-=CORT_DIR= and =ANSI_DIR= to the directories containing the packages.
-
-#+begin_src shell
-  emacs -Q --batch -L . -L "$CORT_DIR" -L "$ANSI_DIR" \
-    -l bv-tests.el -f cort-test-run
+#+begin_src emacs-lisp
+(add-to-list 'load-path "/path/to/bv.el")
+(require 'bv)
 #+end_src
 
-** Migration
+* Example
 
-** License
-#+begin_example
-  General Public License Version 3 (GPLv3)
-  Copyright (c) Naoya Yamashita - https://conao3.com
-  https://github.com/conao3/bv.el/blob/master/LICENSE
-#+end_example
+#+begin_src emacs-lisp
+(require 'bv)
 
-** Author
-- Naoya Yamashita ([[https://github.com/conao3][conao3]])
+(let ((v (bv-from-hex "a5")))
+  (bv-to-bin v)          ; => "10100101"
+  (bv-to-indices v)      ; => (0 2 5 7)
+  (bv-count-population v) ; => 4
+  (bv-to-hex (bv-flip v 0 4))) ; => "aa"
 
-** Contributors
+(bv-from-indices '(5 1 1 3)) ; accepts unsorted indices and duplicates
+#+end_src
+
+* Capabilities
+
+- *Construction and built-in aliases*: =bv-make= rounds requested length up to a multiple of 4. Aliases cover =bv-p=, =bv-ior=, =bv-xor=, =bv-and=, =bv-diff=, =bv-not=, =bv-subsetp=, =bv-count-consecutive=, =bv-count-population=, =bv-cardinality=, =bv-get=, and =bv-set=.
+- *Radix and list conversions*: =bv-from-hex=, =bv-from-oct=, =bv-from-bin=, and =bv-from-dec= build vectors from strings or integers; =bv-to-hex=, =bv-to-oct=, and =bv-to-bin= format them back. =bv-from-indices= accepts unsorted indices, duplicates, and an optional exact length; =bv-to-indices= returns zero-based set bit positions; =bv-to-list= returns powers of two and signals an error if a bit index cannot be represented.
+- *Iteration*: =bv-mapc=, =bv-mapcar=, and =bv-dolist= traverse vector elements.
+- *Copying and in-place updates*: =bv-clear= and =bv-flip= return copies while =bv-nclear= and =bv-nflip= mutate in place over half-open ranges =[from, to)=. =bv-nshift= returns a new rounded vector for positive shifts, mutates in place for negative shifts, and returns its input unchanged for zero.
+
+* License
+
+Licensed under the GNU General Public License v3.0. See [[file:LICENSE][LICENSE]].
